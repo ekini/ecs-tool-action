@@ -1,0 +1,3 @@
+# Ignore undici vulnerabilities - transitive dependency via @actions/http-client
+# This can be removed once @actions/http-client updates undici
+CVE-2026-22036
