@@ -1,305 +1,199 @@
-# Create a GitHub Action Using TypeScript
+# ECS Deploy Action (highly experimental)
 
-![Linter](https://github.com/actions/typescript-action/actions/workflows/linter.yml/badge.svg)
-![CI](https://github.com/actions/typescript-action/actions/workflows/ci.yml/badge.svg)
-![Check dist/](https://github.com/actions/typescript-action/actions/workflows/check-dist.yml/badge.svg)
-![CodeQL](https://github.com/actions/typescript-action/actions/workflows/codeql-analysis.yml/badge.svg)
-![Coverage](./badges/coverage.svg)
+A GitHub Action to deploy ECS services with updated task definitions. This is a
+TypeScript implementation of the [ecs-tool](https://github.com/ekini/ecs-tool)
+deploy functionality.
 
-Use this template to bootstrap the creation of a TypeScript action. :rocket:
+## Features
 
-This template includes compilation support, tests, a validation workflow,
-publishing, and versioning guidance.
+- Deploy multiple ECS services in parallel
+- Update container image tags in task definitions
+- Support for per-container image tags or a single global tag
+- Automatic rollback on deployment failure
+- Two deployment modes:
+  - Standard: Wait for service stability
+  - Eager: Wait only for deployment to succeed (faster)
+- Deregister old task definitions after successful deployment
 
-If you are new, there's also a simpler introduction in the
-[Hello world JavaScript action repository](https://github.com/actions/hello-world-javascript-action).
+## Inputs
 
-## Create Your Own Action
+| Input              | Description                                                                               | Required | Default |
+| ------------------ | ----------------------------------------------------------------------------------------- | -------- | ------- |
+| `cluster`          | ECS cluster name                                                                          | Yes      | -       |
+| `services`         | Comma-separated list of ECS service names to deploy                                       | Yes      | -       |
+| `image-tag`        | Image tag to use for all containers (takes precedence over image-tags)                    | No       | `''`    |
+| `image-tags`       | Comma-separated list of image tags (one per container in order)                           | No       | `''`    |
+| `workdir`          | Working directory to set in container definitions                                         | No       | `''`    |
+| `rollback-on-fail` | Whether to rollback to previous task definition on failure                                | No       | `true`  |
+| `eager-deployment` | Only wait until current deployment is successful instead of waiting for service stability | No       | `false` |
+| `wait-timeout`     | Maximum time to wait for deployment in minutes                                            | No       | `10`    |
 
-To create your own action, you can use this repository as a template! Just
-follow the below instructions:
+## Outputs
 
-1. Click the **Use this template** button at the top of the repository
-1. Select **Create a new repository**
-1. Select an owner and name for your new repository
-1. Click **Create repository**
-1. Clone your new repository
-
-> [!IMPORTANT]
->
-> Make sure to remove or update the [`CODEOWNERS`](./CODEOWNERS) file! For
-> details on how to use this file, see
-> [About code owners](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners).
-
-## Initial Setup
-
-After you've cloned the repository to your local machine or codespace, you'll
-need to perform some initial setup steps before you can develop your action.
-
-> [!NOTE]
->
-> You'll need to have a reasonably modern version of
-> [Node.js](https://nodejs.org) handy (20.x or later should work!). If you are
-> using a version manager like [`nodenv`](https://github.com/nodenv/nodenv) or
-> [`fnm`](https://github.com/Schniz/fnm), this template has a `.node-version`
-> file at the root of the repository that can be used to automatically switch to
-> the correct version when you `cd` into the repository. Additionally, this
-> `.node-version` file is used by GitHub Actions in any `actions/setup-node`
-> actions.
-
-1. :hammer_and_wrench: Install the dependencies
-
-   ```bash
-   npm install
-   ```
-
-1. :building_construction: Package the TypeScript for distribution
-
-   ```bash
-   npm run bundle
-   ```
-
-1. :white_check_mark: Run the tests
-
-   ```bash
-   $ npm test
-
-   PASS  ./index.test.js
-     ✓ throws invalid number (3ms)
-     ✓ wait 500 ms (504ms)
-     ✓ test runs (95ms)
-
-   ...
-   ```
-
-## Update the Action Metadata
-
-The [`action.yml`](action.yml) file defines metadata about your action, such as
-input(s) and output(s). For details about this file, see
-[Metadata syntax for GitHub Actions](https://docs.github.com/en/actions/creating-actions/metadata-syntax-for-github-actions).
-
-When you copy this repository, update `action.yml` with the name, description,
-inputs, and outputs for your action.
-
-## Update the Action Code
-
-The [`src/`](./src/) directory is the heart of your action! This contains the
-source code that will be run when your action is invoked. You can replace the
-contents of this directory with your own code.
-
-There are a few things to keep in mind when writing your action code:
-
-- Most GitHub Actions toolkit and CI/CD operations are processed asynchronously.
-  In `main.ts`, you will see that the action is run in an `async` function.
-
-  ```javascript
-  import * as core from '@actions/core'
-  //...
-
-  async function run() {
-    try {
-      //...
-    } catch (error) {
-      core.setFailed(error.message)
-    }
-  }
-  ```
-
-  For more information about the GitHub Actions toolkit, see the
-  [documentation](https://github.com/actions/toolkit/blob/main/README.md).
-
-So, what are you waiting for? Go ahead and start customizing your action!
-
-1. Create a new branch
-
-   ```bash
-   git checkout -b releases/v1
-   ```
-
-1. Replace the contents of `src/` with your action code
-1. Add tests to `__tests__/` for your source code
-1. Format, test, and build the action
-
-   ```bash
-   npm run all
-   ```
-
-   > This step is important! It will run [`rollup`](https://rollupjs.org/) to
-   > build the final JavaScript action code with all dependencies included. If
-   > you do not run this step, your action will not work correctly when it is
-   > used in a workflow.
-
-1. (Optional) Test your action locally
-
-   The [`@github/local-action`](https://github.com/github/local-action) utility
-   can be used to test your action locally. It is a simple command-line tool
-   that "stubs" (or simulates) the GitHub Actions Toolkit. This way, you can run
-   your TypeScript action locally without having to commit and push your changes
-   to a repository.
-
-   The `local-action` utility can be run in the following ways:
-   - Visual Studio Code Debugger
-
-     Make sure to review and, if needed, update
-     [`.vscode/launch.json`](./.vscode/launch.json)
-
-   - Terminal/Command Prompt
-
-     ```bash
-     # npx @github/local action <action-yaml-path> <entrypoint> <dotenv-file>
-     npx @github/local-action . src/main.ts .env
-     ```
-
-   You can provide a `.env` file to the `local-action` CLI to set environment
-   variables used by the GitHub Actions Toolkit. For example, setting inputs and
-   event payload data used by your action. For more information, see the example
-   file, [`.env.example`](./.env.example), and the
-   [GitHub Actions Documentation](https://docs.github.com/en/actions/learn-github-actions/variables#default-environment-variables).
-
-1. Commit your changes
-
-   ```bash
-   git add .
-   git commit -m "My first action is ready!"
-   ```
-
-1. Push them to your repository
-
-   ```bash
-   git push -u origin releases/v1
-   ```
-
-1. Create a pull request and get feedback on your action
-1. Merge the pull request into the `main` branch
-
-Your action is now published! :rocket:
-
-For information about versioning your action, see
-[Versioning](https://github.com/actions/toolkit/blob/main/docs/action-versioning.md)
-in the GitHub Actions toolkit.
-
-## Validate the Action
-
-You can now validate the action by referencing it in a workflow file. For
-example, [`ci.yml`](./.github/workflows/ci.yml) demonstrates how to reference an
-action in the same repository.
-
-```yaml
-steps:
-  - name: Checkout
-    id: checkout
-    uses: actions/checkout@v4
-
-  - name: Test Local Action
-    id: test-action
-    uses: ./
-    with:
-      milliseconds: 1000
-
-  - name: Print Output
-    id: output
-    run: echo "${{ steps.test-action.outputs.time }}"
-```
-
-For example workflow runs, check out the
-[Actions tab](https://github.com/actions/typescript-action/actions)! :rocket:
+| Output                 | Description                                   |
+| ---------------------- | --------------------------------------------- |
+| `task-definition-arns` | JSON array of registered task definition ARNs |
 
 ## Usage
 
-After testing, you can create version tag(s) that developers can use to
-reference different stable versions of your action. For more information, see
-[Versioning](https://github.com/actions/toolkit/blob/main/docs/action-versioning.md)
-in the GitHub Actions toolkit.
-
-To include the action in a workflow in another repository, you can use the
-`uses` syntax with the `@` symbol to reference a specific branch, tag, or commit
-hash.
+### Basic Usage
 
 ```yaml
 steps:
-  - name: Checkout
-    id: checkout
-    uses: actions/checkout@v4
-
-  - name: Test Local Action
-    id: test-action
-    uses: actions/typescript-action@v1 # Commit with the `v1` tag
+  - name: Configure AWS Credentials
+    uses: aws-actions/configure-aws-credentials@v4
     with:
-      milliseconds: 1000
+      aws-region: us-east-1
+      role-to-assume: arn:aws:iam::123456789012:role/deploy-role
 
-  - name: Print Output
-    id: output
-    run: echo "${{ steps.test-action.outputs.time }}"
+  - name: Deploy ECS Services
+    uses: ekini/ecs-tool-action@v1
+    with:
+      cluster: my-cluster
+      services: my-service
+      image-tag: ${{ github.sha }}
 ```
 
-## Publishing a New Release
+### Deploy Multiple Services
 
-This project includes a helper script, [`script/release`](./script/release)
-designed to streamline the process of tagging and pushing new releases for
-GitHub Actions.
+```yaml
+steps:
+  - name: Deploy ECS Services
+    uses: ekini/ecs-tool-action@v1
+    with:
+      cluster: production
+      services: api-service,worker-service,scheduler-service
+      image-tag: v1.2.3
+```
 
-GitHub Actions allows users to select a specific version of the action to use,
-based on release tags. This script simplifies this process by performing the
-following steps:
+### Per-Container Image Tags
 
-1. **Retrieving the latest release tag:** The script starts by fetching the most
-   recent SemVer release tag of the current branch, by looking at the local data
-   available in your repository.
-1. **Prompting for a new release tag:** The user is then prompted to enter a new
-   release tag. To assist with this, the script displays the tag retrieved in
-   the previous step, and validates the format of the inputted tag (vX.X.X). The
-   user is also reminded to update the version field in package.json.
-1. **Tagging the new release:** The script then tags a new release and syncs the
-   separate major tag (e.g. v1, v2) with the new release tag (e.g. v1.0.0,
-   v2.1.2). When the user is creating a new major release, the script
-   auto-detects this and creates a `releases/v#` branch for the previous major
-   version.
-1. **Pushing changes to remote:** Finally, the script pushes the necessary
-   commits, tags and branches to the remote repository. From here, you will need
-   to create a new release in GitHub so users can easily reference the new tags
-   in their workflows.
+When deploying services with multiple containers in their task definitions, you
+can specify different tags for each container:
 
-## Dependency License Management
+```yaml
+steps:
+  - name: Deploy ECS Service
+    uses: ekini/ecs-tool-action@v1
+    with:
+      cluster: production
+      services: my-service
+      image-tags: v1.2.3,v2.0.0,latest
+```
 
-This template includes a GitHub Actions workflow,
-[`licensed.yml`](./.github/workflows/licensed.yml), that uses
-[Licensed](https://github.com/licensee/licensed) to check for dependencies with
-missing or non-compliant licenses. This workflow is initially disabled. To
-enable the workflow, follow the below steps.
+### Using Container Name Placeholder
 
-1. Open [`licensed.yml`](./.github/workflows/licensed.yml)
-1. Uncomment the following lines:
+You can use `{container_name}` as a placeholder in the image tag, which will be
+replaced with the actual container name:
 
-   ```yaml
-   # pull_request:
-   #   branches:
-   #     - main
-   # push:
-   #   branches:
-   #     - main
-   ```
+```yaml
+steps:
+  - name: Deploy ECS Service
+    uses: ekini/ecs-tool-action@v1
+    with:
+      cluster: production
+      services: my-service
+      image-tag: ${{ github.sha }}-{container_name}
+```
 
-1. Save and commit the changes
+### Eager Deployment Mode
 
-Once complete, this workflow will run any time a pull request is created or
-changes pushed directly to `main`. If the workflow detects any dependencies with
-missing or non-compliant licenses, it will fail the workflow and provide details
-on the issue(s) found.
+For faster deployments, use eager mode which only waits for the deployment to
+succeed rather than waiting for service stability:
 
-### Updating Licenses
+```yaml
+steps:
+  - name: Deploy ECS Service
+    uses: ekini/ecs-tool-action@v1
+    with:
+      cluster: production
+      services: my-service
+      image-tag: v1.2.3
+      eager-deployment: true
+      wait-timeout: 5
+```
 
-Whenever you install or update dependencies, you can use the Licensed CLI to
-update the licenses database. To install Licensed, see the project's
-[Readme](https://github.com/licensee/licensed?tab=readme-ov-file#installation).
+### Disable Rollback
 
-To update the cached licenses, run the following command:
+```yaml
+steps:
+  - name: Deploy ECS Service
+    uses: ekini/ecs-tool-action@v1
+    with:
+      cluster: production
+      services: my-service
+      image-tag: v1.2.3
+      rollback-on-fail: false
+```
+
+## How It Works
+
+1. **Describe Service**: Gets the current service configuration and task
+   definition
+2. **Modify Task Definition**: Updates container image tags and/or working
+   directory
+3. **Register New Task Definition**: Creates a new task definition revision
+4. **Update Service**: Updates the service to use the new task definition
+5. **Wait for Deployment**: Waits for the deployment to complete or service to
+   stabilize
+6. **Cleanup**: Deregisters the old task definition (or the new one if
+   deployment failed)
+
+If any service fails to deploy and `rollback-on-fail` is enabled, the action
+will attempt to rollback all services to their previous task definitions.
+
+## Required IAM Permissions
+
+The action requires the following IAM permissions:
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": [
+        "ecs:DescribeServices",
+        "ecs:DescribeTaskDefinition",
+        "ecs:RegisterTaskDefinition",
+        "ecs:UpdateService",
+        "ecs:DeregisterTaskDefinition",
+        "ecs:ListServiceDeployments",
+        "ecs:DescribeServiceDeployments"
+      ],
+      "Resource": "*"
+    }
+  ]
+}
+```
+
+## Development
+
+### Setup
 
 ```bash
-licensed cache
+npm install
 ```
 
-To check the status of cached licenses, run the following command:
+### Build
 
 ```bash
-licensed status
+npm run package
 ```
+
+### Test
+
+```bash
+npm test
+```
+
+### Format and Lint
+
+```bash
+npm run format:write
+npm run lint
+```
+
+## License
+
+MIT

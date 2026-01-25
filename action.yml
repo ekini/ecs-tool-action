@@ -1,23 +1,49 @@
-name: The name of your action here
-description: Provide a description here
-author: Your name or organization here
+name: ECS Deploy Action
+description: Deploy ECS services with updated task definitions
+author: ekini
 
-# Add your action's branding here. This will appear on the GitHub Marketplace.
 branding:
-  icon: heart
-  color: red
+  icon: upload-cloud
+  color: orange
 
-# Define your inputs here.
 inputs:
-  milliseconds:
-    description: Your input description here
+  cluster:
+    description: ECS cluster name
     required: true
-    default: '1000'
+  services:
+    description: Comma-separated list of ECS service names to deploy
+    required: true
+  image-tag:
+    description:
+      Image tag to use for all containers (takes precedence over image-tags)
+    required: false
+    default: ''
+  image-tags:
+    description: Comma-separated list of image tags (one per container in order)
+    required: false
+    default: ''
+  workdir:
+    description: Working directory to set in container definitions
+    required: false
+    default: ''
+  rollback-on-fail:
+    description: Whether to rollback to previous task definition on failure
+    required: false
+    default: 'true'
+  eager-deployment:
+    description:
+      Only wait until current deployment is successful instead of waiting for
+      service stability
+    required: false
+    default: 'false'
+  wait-timeout:
+    description: Maximum time to wait for deployment in minutes
+    required: false
+    default: '10'
 
-# Define your outputs here.
 outputs:
-  time:
-    description: Your output description here
+  task-definition-arns:
+    description: JSON array of registered task definition ARNs
 
 runs:
   using: node24
