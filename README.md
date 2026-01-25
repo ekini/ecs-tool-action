@@ -130,13 +130,13 @@ steps:
 
 1. **Describe Service**: Gets the current service configuration and task
    definition
-2. **Modify Task Definition**: Updates container image tags and/or working
+1. **Modify Task Definition**: Updates container image tags and/or working
    directory
-3. **Register New Task Definition**: Creates a new task definition revision
-4. **Update Service**: Updates the service to use the new task definition
-5. **Wait for Deployment**: Waits for the deployment to complete or service to
+1. **Register New Task Definition**: Creates a new task definition revision
+1. **Update Service**: Updates the service to use the new task definition
+1. **Wait for Deployment**: Waits for the deployment to complete or service to
    stabilize
-6. **Cleanup**: Deregisters the old task definition (or the new one if
+1. **Cleanup**: Deregisters the old task definition (or the new one if
    deployment failed)
 
 If any service fails to deploy and `rollback-on-fail` is enabled, the action
